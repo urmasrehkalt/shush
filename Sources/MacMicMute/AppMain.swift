@@ -88,7 +88,9 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
     private func update(_ snapshot: MicrophoneSnapshot) {
         let presentation = MenuBarPresentation(snapshot: snapshot)
         onScreenBadge.update(OnScreenBadgePresentation(snapshot: snapshot))
-        statusItem.button?.image = NSImage(systemSymbolName: presentation.symbolName, accessibilityDescription: presentation.tooltip)
+        statusItem.button?.image = presentation.symbolName == "mic.fill"
+            ? MicrophoneIcon.image(muted: presentation.usesProhibitionMark)
+            : NSImage(systemSymbolName: presentation.symbolName, accessibilityDescription: presentation.tooltip)
         statusItem.button?.toolTip = presentation.tooltip
         toggleItem.title = presentation.actionTitle
         deviceItem.title = snapshot.deviceNames.isEmpty

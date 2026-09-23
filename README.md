@@ -1,6 +1,8 @@
 # Shush!
 
-macOS 15 või uuema versiooni menüüribarakendus, mis lülitab mikrofonide vaigistust klahviga F5. Märgis püsib menüüribal ja väikese poolläbipaistva tähisena ekraani paremas ülanurgas kogu vaigistuse aja. Mitme kuvari korral on tähis igal kuvaril. Rakendus kontrollib ühendatud sisendseadmeid iga sekundi järel ja rakendab vaigistuse ka hiljem ühendatud mikrofonile.
+macOS 15 või uuema versiooni menüüribarakendus, mis lülitab mikrofonide vaigistust klahviga F5. Märgis püsib menüüribal ja väikese poolläbipaistva tähisena ekraanil kogu vaigistuse aja. Vaikimisi asub ekraanitähis paremas ülanurgas; mitme kuvari korral on see igal kuvaril. Rakendus kontrollib ühendatud sisendseadmeid iga sekundi järel ja rakendab vaigistuse ka hiljem ühendatud mikrofonile.
+
+Shush!-il on oma rakenduse ikoon. Selle eelvaade on failis `Resources/Shush-preview.png` ja joonistuskood failis `scripts/render-app-icon.swift`; ikoonifaili saab uuesti luua käsuga `./scripts/generate-icon.sh`.
 
 ## Ehitamine ja käivitamine
 
@@ -20,10 +22,14 @@ Apple’i klaviatuuril käivitab F5 vaikimisi dikteerimise. Ainult F5 kasutamise
 ## Olekud
 
 - Mikrofoni märk tähendab, et rakenduse vaigistus on välja lülitatud.
-- Läbikriipsutatud mikrofoni märk tähendab, et kõigi tuvastatud sisendseadmete vaigistus õnnestus.
+- Mikrofoni märk, mille peal on ring ja diagonaalne kriips, tähendab, et kõigi tuvastatud sisendseadmete vaigistus õnnestus.
 - Hoiatusmärk tähendab, et mõnda seadet ei saanud vaigistada või taastada. Ava menüüst veateade ja seadmete loend.
 
-Ekraanil olev tähis näitab vaigistuse õnnestumisel läbikriipsutatud mikrofoni ja teksti **MIC MUTED**. Kui mõnd seadet ei saa vaigistada, näitab see hoiatusmärki ja teksti **MUTE UNAVAILABLE**. Tähis kaob vaigistuse väljalülitamisel ega takista selle all olevate akende klõpsamist. Ta on nähtav ka teistel töölaudadel ja täisekraani rakenduste kohal.
+Ekraanil olev tähis näitab vaigistuse õnnestumisel sama mikrofoni märki koos ringi ja kriipsuga ning teksti **MIC MUTED**. Kui mõnd seadet ei saa vaigistada, näitab see hoiatusmärki ja teksti **MUTE UNAVAILABLE**. Tähist saab hiirega lohistada kuvaril sobivasse kohta. Asukoht salvestatakse kuvaripõhiselt ning taastatakse rakenduse järgmisel käivitamisel. Väljaspool tähist saab teiste akendega tavaliselt töötada. Tähis kaob vaigistuse väljalülitamisel ning on nähtav ka teistel töölaudadel ja täisekraani rakenduste kohal.
+
+## Eemaldamine
+
+Vali menüüribalt **Quit Shush!** ja lase rakendusel mikrofonide varasemad seaded taastada. Kui lisasid Shush! automaatkäivitusse, eemalda see jaotisest **System Settings → General → Login Items & Extensions**. Lülita selle ligipääs välja jaotises **Privacy & Security → Accessibility**, seejärel tõsta `Applications/Shush!.app` prügikasti. Kui soovid kustutada ka tähiste salvestatud asukohad, käivita terminalis `defaults delete ee.urmasrehkalt.MacMicMute`.
 
 Rakendus püüab vaigistada kõik ühendatud sisendseadmed, sest kõnerakendus võib kasutada süsteemi vaikemikrofonist erinevat seadet. Ta kasutab esmalt seadme sisendi vaigistust; selle puudumisel seab toetatud sisendi helitugevuse nulli. Vaigistuse lõpetamisel taastab ta varasema seadistuse.
 

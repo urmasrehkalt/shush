@@ -6,6 +6,7 @@
     <key>CFBundleExecutable</key><string>MacMicMute</string>
     <key>CFBundleIdentifier</key><string>ee.urmasrehkalt.MacMicMute</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleIconFile</key><string>Shush.icns</string>
     <key>CFBundleName</key><string>Shush!</string>
     <key>CFBundleDisplayName</key><string>Shush!</string>
     <key>CFBundlePackageType</key><string>APPL</string>

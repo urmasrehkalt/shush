@@ -13,8 +13,11 @@ struct MenuBarPresentationTests {
             intentToMute: false, state: .unmuted, deviceNames: ["USB"], failures: []
         ))
 
-        #expect(muted.symbolName == "mic.slash.fill")
+        #expect(muted.symbolName == unmuted.symbolName)
+        #expect(muted.usesProhibitionMark)
+        #expect(!unmuted.usesProhibitionMark)
         #expect(failed.symbolName == "exclamationmark.triangle.fill")
+        #expect(!failed.usesProhibitionMark)
         #expect(failed.actionTitle == "Unmute microphone")
         #expect(unmuted.symbolName == "mic.fill")
     }

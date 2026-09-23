@@ -13,5 +13,10 @@ struct BundleMetadataTests {
 
         #expect(info?["CFBundleName"] as? String == "Shush!")
         #expect(info?["CFBundleDisplayName"] as? String == "Shush!")
+        #expect(info?["CFBundleIconFile"] as? String == "Shush.icns")
+        let iconURL = plistURL.deletingLastPathComponent().appendingPathComponent("Shush.icns")
+        #expect(FileManager.default.fileExists(atPath: iconURL.path))
+        let iconData = try Data(contentsOf: iconURL)
+        #expect(iconData.starts(with: Data("icns".utf8)))
     }
 }
