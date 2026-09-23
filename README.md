@@ -1,50 +1,67 @@
 # Shush!
 
-macOS 15 või uuema versiooni menüüribarakendus, mis lülitab mikrofonide vaigistust klahviga F5. Märgis püsib menüüribal ja väikese poolläbipaistva tähisena ekraanil kogu vaigistuse aja. Vaikimisi asub ekraanitähis paremas ülanurgas; mitme kuvari korral on see igal kuvaril. Rakendus kontrollib ühendatud sisendseadmeid iga sekundi järel ja rakendab vaigistuse ka hiljem ühendatud mikrofonile.
+<img src="Resources/Shush-preview.png" alt="Shush! app icon" width="112">
 
-Shush!-il on oma rakenduse ikoon. Selle eelvaade on failis `Resources/Shush-preview.png` ja joonistuskood failis `scripts/render-app-icon.swift`; ikoonifaili saab uuesti luua käsuga `./scripts/generate-icon.sh`.
+Shush! is a small menu bar app for macOS 15 and later. Press **F5** to toggle microphone mute from any app. A menu bar icon shows the current state, and a translucent badge stays on screen while mute is requested.
 
-## Ehitamine ja käivitamine
+Shush! applies mute to connected input devices, including a newly connected microphone or one selected by another app. If it cannot control a device, it shows a warning instead of claiming that the microphone is muted.
 
-Vaja on Maci, macOS 15 või uuemat versiooni ja Apple’i Swift 6 käsureatööriistu. Xcode’i graafilist rakendust pole vaja.
+## Build and install
+
+You need a Mac running macOS 15 or later and Apple's Swift 6 command-line tools. From a checkout of this repository, run:
 
 ```sh
 ./scripts/build-app.sh
+```
+
+The app is created at `dist/Shush!.app`. Open it from there to try it, or drag it to **Applications** for regular use. The build script signs the app locally with an ad hoc signature; it does not produce a notarized distribution build.
+
+```sh
 open "dist/Shush!.app"
 ```
 
-Valmis rakendus asub kaustas `dist/Shush!.app`. Püsivaks kasutamiseks tõsta see kausta `Applications`. Soovi korral lisa rakendus jaotises **System Settings → General → Login Items & Extensions → Open at Login** automaatselt käivituvate rakenduste hulka.
+Shush! appears in the menu bar rather than the Dock. To launch it at sign-in, add it in **System Settings → General → Login Items & Extensions → Open at Login**.
 
-F5 kasutamiseks anna rakendusele luba jaotises **System Settings → Privacy & Security → Accessibility**. Menüü käsk **Open Accessibility settings** avab selle jaotise. Ilma loata saab mikrofoni vaigistada menüüst, kuid F5 ei tööta. Rakendus proovib otseteed pärast loa andmist uuesti sisse lülitada.
+## Set up F5
 
-Apple’i klaviatuuril käivitab F5 vaikimisi dikteerimise. Ainult F5 kasutamiseks ava **System Settings → Keyboard → Keyboard Shortcuts → Function Keys** ja lülita sisse **Use F1, F2, etc. keys as standard function keys**. See muudab kogu ülemise klahvirea käitumist; klahvidele märgitud Maci funktsioonide kasutamiseks tuleb siis hoida all Fn-klahvi. Kui jätad selle seade välja lülitatuks, proovi **Fn + F5**. Vajaduse korral muuda dikteerimise otseteed Keyboard → Dictation jaotises.
+Grant Shush! access in **System Settings → Privacy & Security → Accessibility**. The app's **Open Accessibility settings** menu item opens that page. The menu bar's **Mute microphone** action works without this permission; the global F5 shortcut needs it. The menu reports whether the shortcut is active.
 
-## Olekud
+On Apple keyboards, F5 may be assigned to Dictation. For a single-key F5 shortcut, enable **Use F1, F2, etc. keys as standard function keys** in **System Settings → Keyboard → Keyboard Shortcuts → Function Keys**. This changes the entire function row: hold **Fn** to use the printed hardware controls. If you keep the usual function-row behavior, try **Fn + F5**. You may also need to change the Dictation shortcut in Keyboard settings.
 
-- Mikrofoni märk tähendab, et rakenduse vaigistus on välja lülitatud.
-- Mikrofoni märk, mille peal on ring ja diagonaalne kriips, tähendab, et kõigi tuvastatud sisendseadmete vaigistus õnnestus.
-- Hoiatusmärk tähendab, et mõnda seadet ei saanud vaigistada või taastada. Ava menüüst veateade ja seadmete loend.
+## Use Shush!
 
-Ekraanil olev tähis näitab vaigistuse õnnestumisel sama mikrofoni märki koos ringi ja kriipsuga ning teksti **MIC MUTED**. Kui mõnd seadet ei saa vaigistada, näitab see hoiatusmärki ja teksti **MUTE UNAVAILABLE**. Tähist saab hiirega lohistada kuvaril sobivasse kohta. Asukoht salvestatakse kuvaripõhiselt ning taastatakse rakenduse järgmisel käivitamisel. Väljaspool tähist saab teiste akendega tavaliselt töötada. Tähis kaob vaigistuse väljalülitamisel ning on nähtav ka teistel töölaudadel ja täisekraani rakenduste kohal.
+Press F5 or choose **Mute microphone** from the menu bar. Repeat to restore the previous input settings. Shush! checks input devices about once per second while running and applies the active mute request when devices change.
 
-## Eemaldamine
+| Indicator | Meaning |
+| --- | --- |
+| Microphone | Shush! mute is off. |
+| Microphone with a circle and slash | All detected input devices were muted successfully. |
+| Warning triangle | A device could not be muted or restored, or no microphone was detected while mute was requested. Open the menu for details. |
 
-Vali menüüribalt **Quit Shush!** ja lase rakendusel mikrofonide varasemad seaded taastada. Kui lisasid Shush! automaatkäivitusse, eemalda see jaotisest **System Settings → General → Login Items & Extensions**. Lülita selle ligipääs välja jaotises **Privacy & Security → Accessibility**, seejärel tõsta `Applications/Shush!.app` prügikasti. Kui soovid kustutada ka tähiste salvestatud asukohad, käivita terminalis `defaults delete ee.urmasrehkalt.MacMicMute`.
+While mute is requested, each display shows a small translucent badge: **MIC MUTED** when all detected devices are controlled, or **MUTE UNAVAILABLE** when mute cannot be confirmed. Drag a badge to move it; Shush! saves its position for that display. The badge disappears when mute is turned off.
 
-Rakendus püüab vaigistada kõik ühendatud sisendseadmed, sest kõnerakendus võib kasutada süsteemi vaikemikrofonist erinevat seadet. Ta kasutab esmalt seadme sisendi vaigistust; selle puudumisel seab toetatud sisendi helitugevuse nulli. Vaigistuse lõpetamisel taastab ta varasema seadistuse.
+## Device support and limits
 
-Kõik välised ja virtuaalsed mikrofonid ei paku macOS-ile kirjutatavat vaigistus- ega helitugevusjuhtimist. Sellise seadme korral näitab rakendus hoiatust. See ei saa takistada teisel rakendusel või seadme enda juhtnupul vahepeal vaigistust muutmast; rakendus kontrollib seadeid uuesti ligikaudu iga sekundi järel. Rakendus ei ole turvapiirang ega taga, et heli ei saa selle lühikese aja jooksul edasi minna.
+Shush! uses a device's input mute control when available. Otherwise, it sets a supported input volume control to zero and restores the previous value when unmuted. It tries all connected input devices because a call app can use a microphone other than the macOS default.
 
-Loe kohaliku Maci sisendseadmete nimed ja juhtimisvõimalused muutusi tegemata:
+Some external and virtual microphones expose neither writable control. Shush! reports these devices as unavailable. Another app or a hardware control can also change an input setting between Shush!'s checks. **Do not rely on Shush! as a security boundary or a guarantee that no audio can be transmitted.**
+
+To inspect local input devices and their available controls without changing them:
 
 ```sh
 "dist/Shush!.app/Contents/MacOS/MacMicMute" --list-inputs
 ```
 
-## Testid
+## Uninstall
+
+Choose **Quit Shush!** from the menu bar first so the app can restore the previous microphone settings. If restoration fails, it will warn you before quitting. Remove Shush! from **Open at Login** if you added it, revoke its **Accessibility** access, and move `Shush!.app` from Applications to the Trash.
+
+To remove saved badge positions and other app preferences as well, run:
 
 ```sh
-swift test
+defaults delete ee.urmasrehkalt.MacMicMute
 ```
 
-Testid kasutavad seadmete jäljendit ega vaja mikrofoni, tootmiskeskkonna teenuseid ega kasutajakontot. Rakendus ei kasuta paroole ega keskkonnamuutujaid; `.env.example` näitab kohaliku arenduse vaikeseadet.
+## Development
+
+Run the automated tests with `swift test`. They use simulated input devices and need no microphone or account. The app icon can be regenerated with `./scripts/generate-icon.sh`; its source is `scripts/render-app-icon.swift`.

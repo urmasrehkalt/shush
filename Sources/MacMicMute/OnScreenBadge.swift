@@ -74,7 +74,7 @@ private final class BadgePanel: NSPanel {
 
     init() {
         super.init(
-            contentRect: NSRect(x: 0, y: 0, width: 198, height: 42),
+            contentRect: NSRect(x: 0, y: 0, width: 220, height: 42),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -102,20 +102,22 @@ private final class BadgePanel: NSPanel {
         symbol.symbolConfiguration = .init(pointSize: 17, weight: .semibold)
         label.font = .systemFont(ofSize: 11, weight: .semibold)
         label.textColor = .white
+        label.alignment = .center
         label.lineBreakMode = .byTruncatingTail
 
-        let stack = NSStackView(views: [symbol, label])
-        stack.orientation = .horizontal
-        stack.alignment = .centerY
-        stack.spacing = 9
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        background.addSubview(stack)
+        symbol.translatesAutoresizingMaskIntoConstraints = false
+        label.translatesAutoresizingMaskIntoConstraints = false
+        background.addSubview(symbol)
+        background.addSubview(label)
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 14),
-            stack.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -14),
-            stack.centerYAnchor.constraint(equalTo: background.centerYAnchor),
+            symbol.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 14),
+            symbol.centerYAnchor.constraint(equalTo: background.centerYAnchor),
             symbol.widthAnchor.constraint(equalToConstant: 19),
             symbol.heightAnchor.constraint(equalToConstant: 19),
+            label.centerXAnchor.constraint(equalTo: background.centerXAnchor),
+            label.centerYAnchor.constraint(equalTo: background.centerYAnchor),
+            label.leadingAnchor.constraint(greaterThanOrEqualTo: symbol.trailingAnchor, constant: 8),
+            label.trailingAnchor.constraint(lessThanOrEqualTo: background.trailingAnchor, constant: -12),
         ])
     }
 

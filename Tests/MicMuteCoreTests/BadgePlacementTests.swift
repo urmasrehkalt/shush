@@ -4,7 +4,7 @@ import Testing
 @testable import MicMuteCore
 
 struct BadgePlacementTests {
-    private let badgeSize = CGSize(width: 198, height: 42)
+    private let badgeSize = CGSize(width: 220, height: 42)
 
     @Test func draggedPositionIsClampedWithinVisibleDisplay() {
         let display = CGRect(x: -1440, y: 0, width: 1440, height: 900)
@@ -13,17 +13,17 @@ struct BadgePlacementTests {
         ) == CGPoint(x: -1440, y: 858))
         #expect(BadgePlacement.clampedOrigin(
             CGPoint(x: 30, y: -50), in: display, badgeSize: badgeSize
-        ) == CGPoint(x: -198, y: 0))
+        ) == CGPoint(x: -220, y: 0))
     }
 
     @Test func savedRelativePositionSurvivesDisplayResize() {
         let first = CGRect(x: 0, y: 0, width: 1000, height: 800)
-        let placement = BadgePlacement(origin: CGPoint(x: 401, y: 379), visibleFrame: first, badgeSize: badgeSize)
+        let placement = BadgePlacement(origin: CGPoint(x: 390, y: 379), visibleFrame: first, badgeSize: badgeSize)
         #expect(placement.horizontal == 0.5)
         #expect(placement.vertical == 0.5)
 
         let resized = CGRect(x: 1000, y: -200, width: 800, height: 600)
-        #expect(placement.origin(in: resized, badgeSize: badgeSize) == CGPoint(x: 1301, y: 79))
+        #expect(placement.origin(in: resized, badgeSize: badgeSize) == CGPoint(x: 1290, y: 79))
     }
 
     @Test func invalidSavedFractionsStayOnScreen() {
