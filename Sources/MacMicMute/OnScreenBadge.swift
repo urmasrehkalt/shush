@@ -58,7 +58,7 @@ final class OnScreenBadge {
 }
 
 @MainActor
-private final class BadgePanel: NSPanel {
+final class BadgePanel: NSPanel {
     private let background = BadgeDragView()
     private let symbol = NSImageView()
     private let label = NSTextField(labelWithString: "")
@@ -105,26 +105,31 @@ private final class BadgePanel: NSPanel {
         label.alignment = .center
         label.lineBreakMode = .byTruncatingTail
 
+        let content = NSView()
+        content.translatesAutoresizingMaskIntoConstraints = false
+        background.addSubview(content)
         symbol.translatesAutoresizingMaskIntoConstraints = false
         label.translatesAutoresizingMaskIntoConstraints = false
-        background.addSubview(symbol)
-        background.addSubview(label)
+        content.addSubview(symbol)
+        content.addSubview(label)
         NSLayoutConstraint.activate([
-            symbol.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 14),
-            symbol.centerYAnchor.constraint(equalTo: background.centerYAnchor),
+            content.centerXAnchor.constraint(equalTo: background.centerXAnchor),
+            content.centerYAnchor.constraint(equalTo: background.centerYAnchor),
+            content.leadingAnchor.constraint(greaterThanOrEqualTo: background.leadingAnchor, constant: 12),
+            content.trailingAnchor.constraint(lessThanOrEqualTo: background.trailingAnchor, constant: -12),
+            content.heightAnchor.constraint(equalToConstant: 19),
+            symbol.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            symbol.centerYAnchor.constraint(equalTo: content.centerYAnchor),
             symbol.widthAnchor.constraint(equalToConstant: 19),
             symbol.heightAnchor.constraint(equalToConstant: 19),
-            label.centerXAnchor.constraint(equalTo: background.centerXAnchor),
-            label.centerYAnchor.constraint(equalTo: background.centerYAnchor),
-            label.leadingAnchor.constraint(greaterThanOrEqualTo: symbol.trailingAnchor, constant: 8),
-            label.trailingAnchor.constraint(lessThanOrEqualTo: background.trailingAnchor, constant: -12),
+            label.leadingAnchor.constraint(equalTo: symbol.trailingAnchor, constant: 9),
+            label.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            label.centerYAnchor.constraint(equalTo: content.centerYAnchor),
         ])
     }
 
     func update(_ presentation: OnScreenBadgePresentation) {
-        symbol.image = presentation.isWarning
-            ? NSImage(systemSymbolName: presentation.symbolName, accessibilityDescription: presentation.title)
-            : MicrophoneIcon.image(muted: presentation.usesProhibitionMark)
+        symbol.image = MicrophoneIcon.image(muted: presentation.usesProhibitionMark)
         symbol.contentTintColor = presentation.isWarning ? .systemOrange : .systemRed
         label.stringValue = presentation.title
     }

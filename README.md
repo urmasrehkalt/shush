@@ -35,10 +35,10 @@ Press F5 or choose **Mute microphone** from the menu bar. Repeat to restore the 
 | Indicator | Meaning |
 | --- | --- |
 | Microphone | Shush! mute is off. |
-| Microphone with a circle and slash | All detected input devices were muted successfully. |
-| Warning triangle | A device could not be muted or restored, or no microphone was detected while mute was requested. Open the menu for details. |
+| Microphone with a circle and slash | Mute was requested and all detected input devices were controlled successfully. |
+| Microphone with an `!` beside it | A device could not be muted or restored, or no microphone was detected while mute was requested. Open the menu for details; a slashed microphone still means mute was requested, not that it succeeded. |
 
-While mute is requested, each display shows a small translucent badge: **MIC MUTED** when all detected devices are controlled, or **MUTE UNAVAILABLE** when mute cannot be confirmed. Drag a badge to move it; Shush! saves its position for that display. The badge disappears when mute is turned off.
+While mute is requested, each display shows a small translucent badge with the slashed microphone icon: **MIC MUTED** when all detected devices are controlled, or **MUTE UNAVAILABLE** when mute cannot be confirmed. Drag a badge to move it; Shush! saves its position for that display. The badge disappears when mute is turned off.
 
 ## Device support and limits
 

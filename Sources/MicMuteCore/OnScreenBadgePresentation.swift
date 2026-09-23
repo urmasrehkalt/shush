@@ -8,13 +8,11 @@ public struct OnScreenBadgePresentation: Equatable, Sendable {
     public init(snapshot: MicrophoneSnapshot) {
         isVisible = snapshot.intentToMute
         isWarning = snapshot.state != .muted
+        symbolName = "mic.fill"
+        usesProhibitionMark = snapshot.intentToMute
         if isWarning {
-            symbolName = "exclamationmark.triangle.fill"
-            usesProhibitionMark = false
             title = "MUTE UNAVAILABLE"
         } else {
-            symbolName = "mic.fill"
-            usesProhibitionMark = true
             title = "MIC MUTED"
         }
     }

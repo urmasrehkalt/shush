@@ -11,6 +11,6 @@ let package = Package(
     targets: [
         .target(name: "MicMuteCore"),
         .executableTarget(name: "MacMicMute", dependencies: ["MicMuteCore"]),
-        .testTarget(name: "MicMuteCoreTests", dependencies: ["MicMuteCore"]),
+        .testTarget(name: "MicMuteCoreTests", dependencies: ["MicMuteCore", "MacMicMute"]),
     ]
 )
