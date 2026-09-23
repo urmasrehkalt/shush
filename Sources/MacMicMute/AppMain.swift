@@ -7,6 +7,7 @@ import MicMuteCore
 private final class MenuBarApp: NSObject, NSApplicationDelegate {
     private let audio = CoreAudioInputDevices()
     private lazy var controller = MicrophoneController(devices: audio)
+    private let onScreenBadge = OnScreenBadge()
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
     private let toggleItem = NSMenuItem(title: "Mute microphone", action: #selector(toggleMute), keyEquivalent: "")
@@ -37,7 +38,7 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
         menu.addItem(accessItem)
         menu.addItem(.separator())
 
-        let quitItem = NSMenuItem(title: "Quit Mac Mic Mute", action: #selector(quit), keyEquivalent: "")
+        let quitItem = NSMenuItem(title: "Quit Shush!", action: #selector(quit), keyEquivalent: "")
         quitItem.target = self
         menu.addItem(quitItem)
 
@@ -86,6 +87,7 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
 
     private func update(_ snapshot: MicrophoneSnapshot) {
         let presentation = MenuBarPresentation(snapshot: snapshot)
+        onScreenBadge.update(OnScreenBadgePresentation(snapshot: snapshot))
         statusItem.button?.image = NSImage(systemSymbolName: presentation.symbolName, accessibilityDescription: presentation.tooltip)
         statusItem.button?.toolTip = presentation.tooltip
         toggleItem.title = presentation.actionTitle

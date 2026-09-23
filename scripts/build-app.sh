@@ -6,7 +6,7 @@ cd "$project_root"
 
 swift build -c release "$@"
 binary_directory=$(swift build -c release --show-bin-path "$@")
-app_directory="$project_root/dist/Mac Mic Mute.app"
+app_directory="$project_root/dist/Shush!.app"
 
 mkdir -p "$app_directory/Contents/MacOS"
 cp "$project_root/Resources/Info.plist" "$app_directory/Contents/Info.plist"
