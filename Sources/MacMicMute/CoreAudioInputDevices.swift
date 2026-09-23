@@ -34,6 +34,8 @@ final class CoreAudioInputDevices: InputDeviceControlling {
     private var saved: [String: [SavedControl]] = [:]
 
     func connectedDevices() throws -> [InputDevice] {
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        let defaultInputID = unsignedProperty(system, selector: kAudioHardwarePropertyDefaultInputDevice)
         var listAddress = AudioObjectPropertyAddress(
             mSelector: kAudioHardwarePropertyDevices,
             mScope: kAudioObjectPropertyScopeGlobal,
@@ -51,10 +53,13 @@ final class CoreAudioInputDevices: InputDeviceControlling {
         var found: [InputDevice] = []
         var currentIDs: [String: AudioDeviceID] = [:]
         for id in ids {
+            if unsignedProperty(id, selector: kAudioDevicePropertyDeviceIsAlive) == 0 { continue }
             guard try inputChannelCount(id) > 0 else { continue }
             let uid = try stringProperty(id, selector: kAudioDevicePropertyDeviceUID)
             let name = (try? stringProperty(id, selector: kAudioObjectPropertyName)) ?? uid
-            found.append(InputDevice(id: uid, name: name))
+            let running = unsignedProperty(id, selector: kAudioDevicePropertyDeviceIsRunningSomewhere)
+            let requiresConfirmation = defaultInputID == nil || id == defaultInputID || running == nil || running != 0
+            found.append(InputDevice(id: uid, name: name, requiresMuteConfirmation: requiresConfirmation))
             currentIDs[uid] = id
         }
         deviceIDs = currentIDs
@@ -144,6 +149,19 @@ final class CoreAudioInputDevices: InputDeviceControlling {
         guard AudioObjectHasProperty(id, &address) else { return false }
         var settable = DarwinBoolean(false)
         return AudioObjectIsPropertySettable(id, &address, &settable) == noErr && settable.boolValue
+    }
+
+    private func unsignedProperty(_ id: AudioObjectID, selector: AudioObjectPropertySelector) -> UInt32? {
+        var address = AudioObjectPropertyAddress(
+            mSelector: selector,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        guard AudioObjectHasProperty(id, &address) else { return nil }
+        var value: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, &value) == noErr else { return nil }
+        return value
     }
 
     private func readValue(_ address: AudioObjectPropertyAddress, on id: AudioDeviceID) throws -> Value {

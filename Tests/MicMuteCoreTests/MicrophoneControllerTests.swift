@@ -59,6 +59,50 @@ struct MicrophoneControllerTests {
         #expect(controller.snapshot.failures.count == 1)
     }
 
+    @Test func idleUnsupportedInputWarnsOnlyWhenItBecomesCurrent() {
+        let hardware = FakeDevices(devices: [
+            .init(id: "built-in", name: "Built-in"),
+            .init(id: "virtual", name: "Idle virtual", requiresMuteConfirmation: false),
+        ])
+        hardware.failMute.insert("virtual")
+        let controller = MicrophoneController(devices: hardware)
+
+        controller.toggle()
+        #expect(controller.snapshot.state == .muted)
+        #expect(controller.snapshot.failures.isEmpty)
+        #expect(hardware.muted == ["built-in"])
+
+        hardware.devices[1] = .init(id: "virtual", name: "Active virtual")
+        controller.refresh()
+        #expect(controller.snapshot.state == .unavailable)
+        #expect(controller.snapshot.failures.count == 1)
+    }
+
+    @Test func controllableIdleInputIsMutedBeforeItIsSelected() {
+        let hardware = FakeDevices(devices: [
+            .init(id: "built-in", name: "Built-in"),
+            .init(id: "usb", name: "Idle USB", requiresMuteConfirmation: false),
+        ])
+        let controller = MicrophoneController(devices: hardware)
+
+        controller.toggle()
+        #expect(controller.snapshot.state == .muted)
+        #expect(hardware.muted == ["built-in", "usb"])
+    }
+
+    @Test func onlyIdleInputsCannotConfirmMute() {
+        let hardware = FakeDevices(devices: [
+            .init(id: "virtual", name: "Idle virtual", requiresMuteConfirmation: false),
+        ])
+        hardware.failMute.insert("virtual")
+        let controller = MicrophoneController(devices: hardware)
+
+        controller.toggle()
+
+        #expect(controller.snapshot.state == .unavailable)
+        #expect(controller.snapshot.failures.isEmpty)
+    }
+
     @Test func failedRestoreNeverReportsUnmuted() {
         let hardware = FakeDevices(devices: [.init(id: "usb", name: "USB")])
         let controller = MicrophoneController(devices: hardware)

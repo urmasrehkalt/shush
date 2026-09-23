@@ -3,10 +3,13 @@ import Foundation
 public struct InputDevice: Hashable, Sendable {
     public let id: String
     public let name: String
+    /// True for the default, active, or unclassified input whose mute result must be confirmed.
+    public let requiresMuteConfirmation: Bool
 
-    public init(id: String, name: String) {
+    public init(id: String, name: String, requiresMuteConfirmation: Bool = true) {
         self.id = id
         self.name = name
+        self.requiresMuteConfirmation = requiresMuteConfirmation
     }
 }
 
@@ -81,7 +84,9 @@ public final class MicrophoneController {
                     try devices.mute(device)
                     controlledDeviceIDs.insert(device.id)
                 } catch {
-                    failures.append("\(device.name): \(error.localizedDescription)")
+                    if device.requiresMuteConfirmation {
+                        failures.append("\(device.name): \(error.localizedDescription)")
+                    }
                 }
             } else if !intentToMute && controlledDeviceIDs.contains(device.id) {
                 do {
@@ -94,7 +99,7 @@ public final class MicrophoneController {
         }
 
         let state: MicrophoneSnapshot.State
-        if !failures.isEmpty || (intentToMute && connected.isEmpty) {
+        if !failures.isEmpty || (intentToMute && !connected.contains(where: \.requiresMuteConfirmation)) {
             state = .unavailable
         } else if intentToMute {
             state = .muted

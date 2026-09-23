@@ -93,8 +93,8 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
         statusItem.button?.toolTip = presentation.tooltip
         toggleItem.title = presentation.actionTitle
         deviceItem.title = snapshot.deviceNames.isEmpty
-            ? "No microphones connected"
-            : "Devices: \(snapshot.deviceNames.joined(separator: ", "))"
+            ? "No microphone inputs available"
+            : "Available inputs: \(snapshot.deviceNames.joined(separator: ", "))"
         problemItem.isHidden = snapshot.failures.isEmpty
         if !snapshot.failures.isEmpty {
             problemItem.title = "Unable to mute \(snapshot.failures.count) microphone(s)"

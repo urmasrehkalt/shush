@@ -4,7 +4,7 @@
 
 Shush! is a small menu bar app for macOS 15 and later. Press **F5** to toggle microphone mute from any app. A menu bar icon shows the current state, and a translucent badge stays on screen while mute is requested.
 
-Shush! applies mute to connected input devices, including a newly connected microphone or one selected by another app. If it cannot control a device, it shows a warning instead of claiming that the microphone is muted.
+Shush! attempts to mute the input devices available to macOS, including a newly added microphone or one selected by another app. It warns if it cannot control the system's default microphone or an input currently in use.
 
 ## Build and install
 
@@ -35,16 +35,16 @@ Press F5 or choose **Mute microphone** from the menu bar. Repeat to restore the 
 | Indicator | Meaning |
 | --- | --- |
 | Microphone | Shush! mute is off. |
-| Microphone with a circle and slash | Mute was requested and all detected input devices were controlled successfully. |
-| Microphone with an `!` beside it | A device could not be muted or restored, or no microphone was detected while mute was requested. Open the menu for details; a slashed microphone still means mute was requested, not that it succeeded. |
+| Microphone with a circle and slash | Mute was requested and the current/default input devices were controlled successfully. |
+| Microphone with an `!` beside it | A current/default input could not be muted, a setting could not be restored, or no current input was detected. Open the menu for details; a slashed microphone still means mute was requested, not that it succeeded. |
 
-While mute is requested, each display shows a small translucent badge with the slashed microphone icon: **MIC MUTED** when all detected devices are controlled, or **MUTE UNAVAILABLE** when mute cannot be confirmed. Drag a badge to move it; Shush! saves its position for that display. The badge disappears when mute is turned off.
+While mute is requested, each display shows a small translucent badge with the slashed microphone icon: **MIC MUTED** when current/default inputs are controlled, or **MUTE UNAVAILABLE** when mute cannot be confirmed. Drag a badge to move it; Shush! saves its position for that display. The badge disappears when mute is turned off.
 
 ## Device support and limits
 
-Shush! uses a device's input mute control when available. Otherwise, it sets a supported input volume control to zero and restores the previous value when unmuted. It tries all connected input devices because a call app can use a microphone other than the macOS default.
+Shush! uses a device's input mute control when available. Otherwise, it sets a supported input volume control to zero and restores the previous value when unmuted. It tries to mute all available inputs in advance because a call app can use a microphone other than the macOS default.
 
-Some external and virtual microphones expose neither writable control. Shush! reports these devices as unavailable. Another app or a hardware control can also change an input setting between Shush!'s checks. **Do not rely on Shush! as a security boundary or a guarantee that no audio can be transmitted.**
+macOS can list an idle iPhone Continuity microphone or virtual audio driver even when no accessory is plugged in. If such an idle, non-default input exposes no writable mute or volume control, it does not trigger a warning. Shush! reports a warning if that input becomes the default or starts running. It checks again about once per second, so audio might pass before the warning appears. Another app or a hardware control can also change an input setting between checks. **Do not rely on Shush! as a security boundary or a guarantee that no audio can be transmitted.**
 
 To inspect local input devices and their available controls without changing them:
 
