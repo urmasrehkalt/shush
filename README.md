@@ -24,9 +24,9 @@ Shush! appears in the menu bar rather than the Dock. To launch it at sign-in, ad
 
 ## Set up F5
 
-Grant Shush! access in **System Settings → Privacy & Security → Accessibility**. The app's **Open Accessibility settings** menu item opens that page. The menu bar's **Mute microphone** action works without this permission; the global F5 shortcut needs it. The menu reports whether the shortcut is active.
+Shush! registers F5 as a macOS global shortcut. It does not need Accessibility or Input Monitoring permission. The menu reports whether the shortcut was registered successfully.
 
-On Apple keyboards, F5 may be assigned to Dictation. For a single-key F5 shortcut, enable **Use F1, F2, etc. keys as standard function keys** in **System Settings → Keyboard → Keyboard Shortcuts → Function Keys**. This changes the entire function row: hold **Fn** to use the printed hardware controls. If you keep the usual function-row behavior, try **Fn + F5**. You may also need to change the Dictation shortcut in Keyboard settings.
+On Apple keyboards, F5 may be assigned to Dictation. With the usual function-row behavior, press **Fn + F5** to send F5 to Shush!. For a single-key F5 shortcut, enable **Use F1, F2, etc. keys as standard function keys** in **System Settings → Keyboard → Keyboard Shortcuts → Function Keys**. This changes the entire function row: hold **Fn** to use the printed hardware controls. You may also need to change the Dictation shortcut in Keyboard settings.
 
 ## Use Shush!
 
@@ -54,7 +54,7 @@ To inspect local input devices and their available controls without changing the
 
 ## Uninstall
 
-Choose **Quit Shush!** from the menu bar first so the app can restore the previous microphone settings. If restoration fails, it will warn you before quitting. Remove Shush! from **Open at Login** if you added it, revoke its **Accessibility** access, and move `Shush!.app` from Applications to the Trash.
+Choose **Quit Shush!** from the menu bar first so the app can restore the previous microphone settings. If restoration fails, it will warn you before quitting. Remove Shush! from **Open at Login** if you added it, and move `Shush!.app` from Applications to the Trash. If you granted Accessibility access to an older version, you can remove that entry in **System Settings → Privacy & Security → Accessibility**; the current version does not use it.
 
 To remove saved badge positions and other app preferences as well, run:
 

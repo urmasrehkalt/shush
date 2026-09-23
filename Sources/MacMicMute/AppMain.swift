@@ -1,6 +1,5 @@
 import AppKit
-import ApplicationServices
-import CoreGraphics
+import Carbon
 import MicMuteCore
 
 @MainActor
@@ -14,7 +13,9 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
     private let deviceItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let problemItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let hotkeyItem = NSMenuItem(title: "F5 shortcut: checking", action: nil, keyEquivalent: "")
-    private var eventTap: CFMachPort?
+    private var hotkey = F5Hotkey()
+    private var hotkeyRef: EventHotKeyRef?
+    private var hotkeyHandler: EventHandlerRef?
     private var pollTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -33,9 +34,6 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
         let settingsItem = NSMenuItem(title: "Open Keyboard settings", action: #selector(openKeyboardSettings), keyEquivalent: "")
         settingsItem.target = self
         menu.addItem(settingsItem)
-        let accessItem = NSMenuItem(title: "Open Accessibility settings", action: #selector(openAccessibilitySettings), keyEquivalent: "")
-        accessItem.target = self
-        menu.addItem(accessItem)
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(title: "Quit Shush!", action: #selector(quit), keyEquivalent: "")
@@ -44,11 +42,11 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
 
         controller.onChange = { [weak self] snapshot in self?.update(snapshot) }
         controller.refresh()
-        installHotkey()
+        registerHotkey()
         pollTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.controller.refresh()
-                if self?.eventTap == nil { self?.installHotkey() }
+                if self?.hotkeyRef == nil { self?.registerHotkey() }
             }
         }
     }
@@ -64,6 +62,8 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
             if alert.runModal() == .alertFirstButtonReturn { return .terminateCancel }
         }
         pollTimer?.invalidate()
+        if let hotkeyRef { UnregisterEventHotKey(hotkeyRef) }
+        if let hotkeyHandler { RemoveEventHandler(hotkeyHandler) }
         return .terminateNow
     }
 
@@ -73,11 +73,6 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
 
     @objc private func openKeyboardSettings() {
         guard let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension") else { return }
-        NSWorkspace.shared.open(url)
-    }
-
-    @objc private func openAccessibilitySettings() {
-        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") else { return }
         NSWorkspace.shared.open(url)
     }
 
@@ -108,53 +103,50 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func installHotkey() {
-        guard eventTap == nil else { return }
-        guard AXIsProcessTrusted() else {
-            hotkeyItem.title = "F5 shortcut: grant Accessibility access"
-            return
-        }
-        let callback: CGEventTapCallBack = { _, type, event, context in
-            guard let context else { return Unmanaged.passUnretained(event) }
-            let app = Unmanaged<MenuBarApp>.fromOpaque(context).takeUnretainedValue()
-            let otherModifiers = event.flags.intersection([.maskCommand, .maskControl, .maskAlternate, .maskShift])
-            if type == .keyDown,
-               F5Hotkey.shouldToggle(
-                   keyCode: event.getIntegerValueField(.keyboardEventKeycode),
-                   isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0,
-                   hasOtherModifiers: !otherModifiers.isEmpty
-               ) {
-                DispatchQueue.main.async { app.toggleMute() }
-                return nil
+    private func registerHotkey() {
+        guard hotkeyRef == nil else { return }
+        if hotkeyHandler == nil {
+            let callback: EventHandlerUPP = { _, event, context in
+                guard let event, let context else { return OSStatus(eventNotHandledErr) }
+                var identifier = EventHotKeyID()
+                let result = GetEventParameter(
+                    event,
+                    EventParamName(kEventParamDirectObject),
+                    EventParamType(typeEventHotKeyID),
+                    nil,
+                    MemoryLayout<EventHotKeyID>.size,
+                    nil,
+                    &identifier
+                )
+                guard result == noErr else { return result }
+                let kind = GetEventKind(event)
+                let app = Unmanaged<MenuBarApp>.fromOpaque(context).takeUnretainedValue()
+                DispatchQueue.main.async {
+                    let action: F5Hotkey.Event = kind == UInt32(kEventHotKeyPressed) ? .pressed : .released
+                    if app.hotkey.shouldToggle(
+                        event: action,
+                        signature: identifier.signature,
+                        identifier: identifier.id
+                    ) {
+                        app.toggleMute()
+                    }
+                }
+                return noErr
             }
-            if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-                DispatchQueue.main.async { app.reenableHotkey() }
+            var events = [
+                EventTypeSpec(eventClass: UInt32(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed)),
+                EventTypeSpec(eventClass: UInt32(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyReleased)),
+            ]
+            let context = Unmanaged.passUnretained(self).toOpaque()
+            let result = InstallEventHandler(GetApplicationEventTarget(), callback, events.count, &events, context, &hotkeyHandler)
+            guard result == noErr else {
+                hotkeyItem.title = "F5 shortcut: unavailable"
+                return
             }
-            return Unmanaged.passUnretained(event)
         }
-        let mask = CGEventMask(1 << CGEventType.keyDown.rawValue)
-        let context = Unmanaged.passUnretained(self).toOpaque()
-        guard let tap = CGEvent.tapCreate(
-            tap: .cgSessionEventTap,
-            place: .headInsertEventTap,
-            options: .defaultTap,
-            eventsOfInterest: mask,
-            callback: callback,
-            userInfo: context
-        ) else {
-            hotkeyItem.title = "F5 shortcut: grant Accessibility access"
-            return
-        }
-        eventTap = tap
-        let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
-        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
-        CGEvent.tapEnable(tap: tap, enable: true)
-        hotkeyItem.title = "F5 shortcut: active"
-    }
-
-    private func reenableHotkey() {
-        guard let eventTap else { return }
-        CGEvent.tapEnable(tap: eventTap, enable: true)
+        let identifier = EventHotKeyID(signature: F5Hotkey.signature, id: F5Hotkey.identifier)
+        let result = RegisterEventHotKey(UInt32(kVK_F5), 0, identifier, GetApplicationEventTarget(), 0, &hotkeyRef)
+        hotkeyItem.title = result == noErr ? "F5 shortcut: active" : "F5 shortcut: unavailable"
     }
 }
 
