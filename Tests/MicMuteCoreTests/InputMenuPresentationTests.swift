@@ -25,4 +25,17 @@ struct InputMenuPresentationTests {
         ])
         #expect(presentation.rows == ["USB (Default)", "USB (In use)"])
     }
+
+    @Test func onlyRunningInputsReceiveProminentMenuState() {
+        let presentation = InputMenuPresentation(devices: [
+            .init(id: "default", name: "Default microphone", isDefault: true, isRunning: false),
+            .init(id: "active", name: "Recording microphone", isRunning: true),
+            .init(id: "unknown", name: "Unknown microphone", isRunning: nil),
+        ])
+
+        #expect(presentation.entries.map(\.id) == ["default", "active", "unknown"])
+        #expect(presentation.entries.map(\.isInUse) == [false, true, false])
+        #expect(presentation.entries[0].title.contains("Default"))
+        #expect(presentation.entries[1].title.contains("In use"))
+    }
 }

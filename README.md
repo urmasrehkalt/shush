@@ -34,7 +34,7 @@ On Apple keyboards, F5 may be assigned to Dictation. With the usual function-row
 
 Press your selected shortcut or choose **Mute microphone** from the menu bar. Repeat to restore the previous input settings. Shush! checks input devices about once per second while running and applies the active mute request when devices change.
 
-The menu lists each available microphone on its own row. **Default** marks the input selected in macOS Sound settings. **In use** marks an input Core Audio reports as currently running; an app may use a different input from the default. A microphone can carry both labels. **Activity unknown** means macOS did not report its running state. Shush! does not identify which app is using an input.
+The menu lists each available microphone on its own row. **Default** marks the input selected in macOS Sound settings. A checkmark and **In use** mark an input Core Audio reports as currently running; its text is darker than idle inputs. An app may use a different input from the default, and a microphone can carry both labels. **Activity unknown** means macOS did not report its running state. Shush! does not identify which app is using an input.
 
 | Indicator | Meaning |
 | --- | --- |

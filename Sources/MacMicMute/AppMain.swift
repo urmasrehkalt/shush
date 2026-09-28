@@ -12,7 +12,7 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
     private let toggleItem = NSMenuItem(title: "Mute microphone", action: #selector(toggleMute), keyEquivalent: "")
     private let deviceHeaderItem = NSMenuItem(title: "Available inputs", action: nil, keyEquivalent: "")
     private var deviceItems: [NSMenuItem] = []
-    private var displayedDeviceRows: [String] = []
+    private var displayedDeviceEntries: [InputMenuPresentation.Entry] = []
     private let problemItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let hotkeyItem = NSMenuItem(title: "Shortcut: checking", action: nil, keyEquivalent: "")
     private var displayedShortcut: KeyboardShortcut?
@@ -30,6 +30,7 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         statusItem.button?.imagePosition = .imageLeading
+        menu.autoenablesItems = false
         statusItem.menu = menu
 
         toggleItem.target = self
@@ -101,18 +102,21 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
         statusItem.button?.title = presentation.isWarning ? "!" : ""
         statusItem.button?.toolTip = presentation.tooltip
         toggleItem.title = presentation.actionTitle
-        let rows = InputMenuPresentation(devices: snapshot.devices).rows
-        let visibleRows = rows.isEmpty ? ["No microphone inputs available"] : rows
-        if visibleRows != displayedDeviceRows {
+        let entries = InputMenuPresentation(devices: snapshot.devices).entries
+        let visibleEntries = entries.isEmpty
+            ? [InputMenuPresentation.Entry(id: "", title: "No microphone inputs available", isInUse: false)]
+            : entries
+        if visibleEntries != displayedDeviceEntries {
             for item in deviceItems { menu.removeItem(item) }
-            deviceItems = visibleRows.enumerated().map { index, title in
-                let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-                item.isEnabled = false
+            deviceItems = visibleEntries.enumerated().map { index, entry in
+                let item = NSMenuItem(title: entry.title, action: nil, keyEquivalent: "")
+                item.isEnabled = entry.isInUse
+                item.state = entry.isInUse ? .on : .off
                 item.indentationLevel = 1
                 menu.insertItem(item, at: menu.index(of: deviceHeaderItem) + 1 + index)
                 return item
             }
-            displayedDeviceRows = visibleRows
+            displayedDeviceEntries = visibleEntries
         }
         problemItem.isHidden = snapshot.failures.isEmpty
         if !snapshot.failures.isEmpty {
