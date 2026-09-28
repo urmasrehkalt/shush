@@ -24,8 +24,10 @@ public struct KeyboardShortcut: Codable, Equatable, Sendable {
     }
 
     public static let f5 = Self(keyCode: 96, modifiers: [], keyLabel: "F5")
+    public static let optionZ = Self(keyCode: 6, modifiers: [.option], keyLabel: "Z")
     public static let presets: [Self] = [
         .f5,
+        .optionZ,
         .init(keyCode: 46, modifiers: [.control, .option], keyLabel: "M"),
         .init(keyCode: 46, modifiers: [.command, .shift], keyLabel: "M"),
         .init(keyCode: 46, modifiers: [.control, .shift], keyLabel: "M"),

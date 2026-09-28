@@ -1,3 +1,4 @@
+import Carbon
 import Foundation
 import Testing
 @testable import MicMuteCore
@@ -8,8 +9,9 @@ struct KeyboardShortcutTests {
         #expect(KeyboardShortcut.f5.isValid)
         let presetsAreValid = KeyboardShortcut.presets.allSatisfy { $0.isValid }
         #expect(presetsAreValid)
-        #expect(KeyboardShortcut.presets[1].displayName == "⌃⌥M")
-        #expect(KeyboardShortcut.presets[2].displayName == "⇧⌘M")
+        #expect(KeyboardShortcut.presets.map(\.displayName) == ["F5", "⌥Z", "⌃⌥M", "⇧⌘M", "⌃⇧M"])
+        #expect(KeyboardShortcut.optionZ.keyCode == UInt32(kVK_ANSI_Z))
+        #expect(KeyboardShortcut.optionZ.modifiers == [.option])
         #expect(!KeyboardShortcut(keyCode: 46, modifiers: [.shift], keyLabel: "M").isValid)
         #expect(!KeyboardShortcut(keyCode: 200, modifiers: [.command], keyLabel: "M").isValid)
         #expect(!KeyboardShortcut(keyCode: 46, modifiers: [.command], keyLabel: "M\n").isValid)
@@ -32,8 +34,8 @@ struct KeyboardShortcutTests {
         let (defaults, suite) = isolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
         let store = KeyboardShortcutStore(defaults: defaults)
-        let working = KeyboardShortcut.presets[1]
-        let conflicting = KeyboardShortcut.presets[2]
+        let working = KeyboardShortcut.presets[2]
+        let conflicting = KeyboardShortcut.presets[3]
         var registered: [KeyboardShortcut] = []
         let selection = KeyboardShortcutSelection(store: store) { shortcut in
             registered.append(shortcut)
@@ -53,7 +55,7 @@ struct KeyboardShortcutTests {
         let (defaults, suite) = isolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
         let store = KeyboardShortcutStore(defaults: defaults)
-        let unavailable = KeyboardShortcut.presets[1]
+        let unavailable = KeyboardShortcut.presets[2]
         store.save(unavailable)
         let selection = KeyboardShortcutSelection(store: store) { shortcut in
             !shortcut.hasSameKeys(as: unavailable)

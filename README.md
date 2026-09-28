@@ -24,7 +24,7 @@ Shush! appears in the menu bar rather than the Dock. To launch it at sign-in, ad
 
 ## Choose a shortcut
 
-Shush! uses **F5** by default. Open the menu bar icon's **Shortcut** submenu to choose **F5**, **Control + Option + M**, **Command + Shift + M**, or **Control + Shift + M**. Choose **Record Custom Shortcut…** to press your own key with Command, Control, or Option. The menu shows the selected shortcut and whether macOS registered it successfully. Your choice is saved for the next launch. To return to F5, select **F5** from the submenu.
+Shush! uses **F5** by default. Open the menu bar icon's **Shortcut** submenu to choose **F5**, **Option + Z** (an easy two-key left-hand choice), **Control + Option + M**, **Command + Shift + M**, or **Control + Shift + M**. Choose **Record Custom Shortcut…** to press your own key with Command, Control, or Option. The menu shows the selected shortcut and whether macOS registered it successfully. Your choice is saved for the next launch. To return to F5, select **F5** from the submenu.
 
 Shush! registers the shortcut globally and does not need Accessibility or Input Monitoring permission. If macOS or another app has already registered a combination, Shush! keeps the previously working shortcut and shows an error. Choose a different combination in that case.
 

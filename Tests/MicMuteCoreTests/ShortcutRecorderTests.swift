@@ -1,4 +1,6 @@
 import AppKit
+import Carbon
+import MicMuteCore
 import Testing
 @testable import MacMicMute
 
@@ -15,6 +17,11 @@ struct ShortcutRecorderTests {
     @Test func keepsF5AsValidPlainFunctionKey() {
         let f5 = event(keyCode: 96, flags: [], characters: "")
         #expect(ShortcutRecorder.shortcut(from: f5)?.displayName == "F5")
+    }
+
+    @Test func optionZPresetMatchesRecordedPhysicalKeys() {
+        let optionZ = event(keyCode: UInt16(kVK_ANSI_Z), flags: [.option], characters: "z")
+        #expect(ShortcutRecorder.shortcut(from: optionZ)?.hasSameKeys(as: .optionZ) == true)
     }
 
     private func event(keyCode: UInt16, flags: NSEvent.ModifierFlags, characters: String) -> NSEvent {
