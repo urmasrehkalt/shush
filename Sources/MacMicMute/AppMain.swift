@@ -10,23 +10,34 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
     private let toggleItem = NSMenuItem(title: "Mute microphone", action: #selector(toggleMute), keyEquivalent: "")
-    private let deviceItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private let deviceHeaderItem = NSMenuItem(title: "Available inputs", action: nil, keyEquivalent: "")
+    private var deviceItems: [NSMenuItem] = []
+    private var displayedDeviceEntries: [InputMenuPresentation.Entry] = []
     private let problemItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
-    private let hotkeyItem = NSMenuItem(title: "F5 shortcut: checking", action: nil, keyEquivalent: "")
+    private let hotkeyItem = NSMenuItem(title: "Shortcut: checking", action: nil, keyEquivalent: "")
+    private var displayedShortcut: KeyboardShortcut?
+    private var displayedShortcutActive: Bool?
+    private lazy var shortcutSelection = KeyboardShortcutSelection(store: KeyboardShortcutStore()) { [weak self] shortcut in
+        self?.registerHotkey(shortcut) ?? false
+    }
     private var hotkey = F5Hotkey()
     private var hotkeyRef: EventHotKeyRef?
     private var hotkeyHandler: EventHandlerRef?
+    private var nextHotkeyIdentifier = F5Hotkey.identifier
+    private var isRecordingShortcut = false
     private var pollTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         statusItem.button?.imagePosition = .imageLeading
+        menu.autoenablesItems = false
         statusItem.menu = menu
 
         toggleItem.target = self
         menu.addItem(toggleItem)
         menu.addItem(.separator())
-        menu.addItem(deviceItem)
+        deviceHeaderItem.isEnabled = false
+        menu.addItem(deviceHeaderItem)
         menu.addItem(problemItem)
         menu.addItem(.separator())
         menu.addItem(hotkeyItem)
@@ -42,13 +53,17 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
 
         controller.onChange = { [weak self] snapshot in self?.update(snapshot) }
         controller.refresh()
-        registerHotkey()
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+        shortcutSelection.retry()
+        updateShortcutMenu()
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.controller.refresh()
-                if self?.hotkeyRef == nil { self?.registerHotkey() }
+                if self?.isRecordingShortcut == false { self?.shortcutSelection.retry() }
+                self?.updateShortcutMenu()
             }
         }
+        RunLoop.main.add(timer, forMode: .common)
+        pollTimer = timer
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -87,9 +102,22 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
         statusItem.button?.title = presentation.isWarning ? "!" : ""
         statusItem.button?.toolTip = presentation.tooltip
         toggleItem.title = presentation.actionTitle
-        deviceItem.title = snapshot.deviceNames.isEmpty
-            ? "No microphone inputs available"
-            : "Available inputs: \(snapshot.deviceNames.joined(separator: ", "))"
+        let entries = InputMenuPresentation(devices: snapshot.devices).entries
+        let visibleEntries = entries.isEmpty
+            ? [InputMenuPresentation.Entry(id: "", title: "No microphone inputs available", isInUse: false)]
+            : entries
+        if visibleEntries != displayedDeviceEntries {
+            for item in deviceItems { menu.removeItem(item) }
+            deviceItems = visibleEntries.enumerated().map { index, entry in
+                let item = NSMenuItem(title: entry.title, action: nil, keyEquivalent: "")
+                item.isEnabled = entry.isInUse
+                item.state = entry.isInUse ? .on : .off
+                item.indentationLevel = 1
+                menu.insertItem(item, at: menu.index(of: deviceHeaderItem) + 1 + index)
+                return item
+            }
+            displayedDeviceEntries = visibleEntries
+        }
         problemItem.isHidden = snapshot.failures.isEmpty
         if !snapshot.failures.isEmpty {
             problemItem.title = "Unable to mute \(snapshot.failures.count) microphone(s)"
@@ -103,8 +131,7 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func registerHotkey() {
-        guard hotkeyRef == nil else { return }
+    private func registerHotkey(_ shortcut: KeyboardShortcut) -> Bool {
         if hotkeyHandler == nil {
             let callback: EventHandlerUPP = { _, event, context in
                 guard let event, let context else { return OSStatus(eventNotHandledErr) }
@@ -122,6 +149,7 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
                 let kind = GetEventKind(event)
                 let app = Unmanaged<MenuBarApp>.fromOpaque(context).takeUnretainedValue()
                 DispatchQueue.main.async {
+                    guard !app.isRecordingShortcut else { return }
                     let action: F5Hotkey.Event = kind == UInt32(kEventHotKeyPressed) ? .pressed : .released
                     if app.hotkey.shouldToggle(
                         event: action,
@@ -139,14 +167,95 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
             ]
             let context = Unmanaged.passUnretained(self).toOpaque()
             let result = InstallEventHandler(GetApplicationEventTarget(), callback, events.count, &events, context, &hotkeyHandler)
-            guard result == noErr else {
-                hotkeyItem.title = "F5 shortcut: unavailable"
-                return
-            }
+            guard result == noErr else { return false }
         }
-        let identifier = EventHotKeyID(signature: F5Hotkey.signature, id: F5Hotkey.identifier)
-        let result = RegisterEventHotKey(UInt32(kVK_F5), 0, identifier, GetApplicationEventTarget(), 0, &hotkeyRef)
-        hotkeyItem.title = result == noErr ? "F5 shortcut: active" : "F5 shortcut: unavailable"
+        nextHotkeyIdentifier &+= 1
+        let identifier = EventHotKeyID(signature: F5Hotkey.signature, id: nextHotkeyIdentifier)
+        var candidate: EventHotKeyRef?
+        let result = RegisterEventHotKey(shortcut.keyCode, carbonModifiers(for: shortcut.modifiers),
+                                        identifier, GetApplicationEventTarget(), 0, &candidate)
+        guard result == noErr, let candidate else { return false }
+        if let hotkeyRef { UnregisterEventHotKey(hotkeyRef) }
+        hotkeyRef = candidate
+        hotkey = F5Hotkey(identifier: identifier.id)
+        return true
+    }
+
+    private func carbonModifiers(for modifiers: KeyboardShortcut.Modifiers) -> UInt32 {
+        var result: UInt32 = 0
+        if modifiers.contains(.command) { result |= UInt32(cmdKey) }
+        if modifiers.contains(.control) { result |= UInt32(controlKey) }
+        if modifiers.contains(.option) { result |= UInt32(optionKey) }
+        if modifiers.contains(.shift) { result |= UInt32(shiftKey) }
+        return result
+    }
+
+    private func updateShortcutMenu() {
+        let selected = shortcutSelection.selected
+        guard selected != displayedShortcut || shortcutSelection.isActive != displayedShortcutActive else { return }
+        displayedShortcut = selected
+        displayedShortcutActive = shortcutSelection.isActive
+        hotkeyItem.title = "Shortcut: \(selected.displayName) (\(shortcutSelection.isActive ? "active" : "unavailable"))"
+        let options = NSMenu()
+        for (index, preset) in KeyboardShortcut.presets.enumerated() {
+            let item = NSMenuItem(title: preset.displayName, action: #selector(selectPreset(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = index
+            item.state = selected.hasSameKeys(as: preset) ? .on : .off
+            options.addItem(item)
+        }
+        if !KeyboardShortcut.presets.contains(where: { selected.hasSameKeys(as: $0) }) {
+            let custom = NSMenuItem(title: "Custom: \(selected.displayName)", action: nil, keyEquivalent: "")
+            custom.state = .on
+            options.addItem(custom)
+        }
+        options.addItem(.separator())
+        let record = NSMenuItem(title: "Record Custom Shortcut…", action: #selector(recordShortcut), keyEquivalent: "")
+        record.target = self
+        options.addItem(record)
+        hotkeyItem.submenu = options
+    }
+
+    @objc private func selectPreset(_ sender: NSMenuItem) {
+        guard KeyboardShortcut.presets.indices.contains(sender.tag) else { return }
+        selectShortcut(KeyboardShortcut.presets[sender.tag])
+    }
+
+    @objc private func recordShortcut() {
+        let alert = NSAlert()
+        alert.messageText = "Record a mute shortcut"
+        alert.informativeText = "Press a key with Command, Control, or Option. Press Escape to cancel."
+        let useButton = alert.addButton(withTitle: "Use Shortcut")
+        useButton.isEnabled = false
+        let cancelButton = alert.addButton(withTitle: "Cancel")
+        let recorder = ShortcutRecorder(frame: NSRect(x: 0, y: 0, width: 300, height: 42))
+        var captured: KeyboardShortcut?
+        recorder.onCapture = { shortcut in
+            captured = shortcut
+            useButton.isEnabled = true
+        }
+        recorder.onCancel = { cancelButton.performClick(nil) }
+        alert.accessoryView = recorder
+        alert.window.initialFirstResponder = recorder
+        isRecordingShortcut = true
+        NSApp.activate(ignoringOtherApps: true)
+        let result = alert.runModal()
+        isRecordingShortcut = false
+        if result == .alertFirstButtonReturn, let captured { selectShortcut(captured) }
+    }
+
+    private func selectShortcut(_ shortcut: KeyboardShortcut) {
+        let previousWasActive = shortcutSelection.isActive
+        if !shortcutSelection.choose(shortcut) {
+            let alert = NSAlert()
+            alert.messageText = "Shortcut unavailable"
+            let previousStatus = previousWasActive
+                ? "Your previous shortcut is still active."
+                : "No shortcut is currently active. You can still use the menu bar."
+            alert.informativeText = "macOS or another app may already be using \(shortcut.displayName). \(previousStatus)"
+            alert.runModal()
+        }
+        updateShortcutMenu()
     }
 }
 
