@@ -2,7 +2,7 @@
 
 <img src="Resources/Shush-preview.png" alt="Shush! app icon" width="112">
 
-Shush! is a small menu bar app for macOS 15 and later. Press **F5** to toggle microphone mute from any app. A menu bar icon shows the current state, and a translucent badge stays on screen while mute is requested.
+Shush! is a small menu bar app for macOS 15 and later. Press **F5** or a shortcut you choose to toggle microphone mute from any app. A menu bar icon shows the current state, and a translucent badge stays on screen while mute is requested.
 
 Shush! attempts to mute the input devices available to macOS, including a newly added microphone or one selected by another app. It warns if it cannot control the system's default microphone or an input currently in use.
 
@@ -22,15 +22,19 @@ open "dist/Shush!.app"
 
 Shush! appears in the menu bar rather than the Dock. To launch it at sign-in, add it in **System Settings → General → Login Items & Extensions → Open at Login**.
 
-## Set up F5
+## Choose a shortcut
 
-Shush! registers F5 as a macOS global shortcut. It does not need Accessibility or Input Monitoring permission. The menu reports whether the shortcut was registered successfully.
+Shush! uses **F5** by default. Open the menu bar icon's **Shortcut** submenu to choose **F5**, **Control + Option + M**, **Command + Shift + M**, or **Control + Shift + M**. Choose **Record Custom Shortcut…** to press your own key with Command, Control, or Option. The menu shows the selected shortcut and whether macOS registered it successfully. Your choice is saved for the next launch. To return to F5, select **F5** from the submenu.
+
+Shush! registers the shortcut globally and does not need Accessibility or Input Monitoring permission. If macOS or another app has already registered a combination, Shush! keeps the previously working shortcut and shows an error. Choose a different combination in that case.
 
 On Apple keyboards, F5 may be assigned to Dictation. With the usual function-row behavior, press **Fn + F5** to send F5 to Shush!. For a single-key F5 shortcut, enable **Use F1, F2, etc. keys as standard function keys** in **System Settings → Keyboard → Keyboard Shortcuts → Function Keys**. This changes the entire function row: hold **Fn** to use the printed hardware controls. You may also need to change the Dictation shortcut in Keyboard settings.
 
 ## Use Shush!
 
-Press F5 or choose **Mute microphone** from the menu bar. Repeat to restore the previous input settings. Shush! checks input devices about once per second while running and applies the active mute request when devices change.
+Press your selected shortcut or choose **Mute microphone** from the menu bar. Repeat to restore the previous input settings. Shush! checks input devices about once per second while running and applies the active mute request when devices change.
+
+The menu lists each available microphone on its own row. **Default** marks the input selected in macOS Sound settings. **In use** marks an input Core Audio reports as currently running; an app may use a different input from the default. A microphone can carry both labels. **Activity unknown** means macOS did not report its running state. Shush! does not identify which app is using an input.
 
 | Indicator | Meaning |
 | --- | --- |

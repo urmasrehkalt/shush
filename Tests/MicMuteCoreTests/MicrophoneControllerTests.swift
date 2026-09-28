@@ -31,6 +31,26 @@ struct MicrophoneControllerTests {
         #expect(controller.snapshot.state == .muted)
     }
 
+    @Test func snapshotRefreshesDefaultAndRunningInputSeparately() {
+        let hardware = FakeDevices(devices: [
+            .init(id: "built-in", name: "Built-in", isDefault: true, isRunning: false),
+            .init(id: "usb", name: "USB", isRunning: true),
+        ])
+        let controller = MicrophoneController(devices: hardware)
+        controller.refresh()
+        #expect(controller.snapshot.devices[0].isDefault)
+        #expect(controller.snapshot.devices[1].isRunning == true)
+
+        hardware.devices = [
+            .init(id: "built-in", name: "Built-in", isRunning: false),
+            .init(id: "usb", name: "USB", isDefault: true, isRunning: false),
+        ]
+        controller.refresh()
+        #expect(!controller.snapshot.devices[0].isDefault)
+        #expect(controller.snapshot.devices[1].isDefault)
+        #expect(controller.snapshot.devices.allSatisfy { $0.isRunning == false })
+    }
+
     @Test func disconnectedDeviceIsRestoredAfterReconnect() {
         let hardware = FakeDevices(devices: [.init(id: "usb", name: "USB")])
         let controller = MicrophoneController(devices: hardware)

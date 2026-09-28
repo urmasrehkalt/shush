@@ -8,11 +8,14 @@ public struct F5Hotkey {
     public static let identifier: UInt32 = 5
 
     private var isPressed = false
+    private let identifier: UInt32
 
-    public init() {}
+    public init(identifier: UInt32 = Self.identifier) {
+        self.identifier = identifier
+    }
 
     public mutating func shouldToggle(event: Event, signature: UInt32, identifier: UInt32) -> Bool {
-        guard signature == Self.signature, identifier == Self.identifier else { return false }
+        guard signature == Self.signature, identifier == self.identifier else { return false }
         switch event {
         case .pressed:
             guard !isPressed else { return false }

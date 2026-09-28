@@ -27,6 +27,14 @@ struct F5HotkeyTests {
         #expect(expected)
     }
 
+    @Test func switchedRegistrationIgnoresEventsFromOldIdentifier() {
+        var hotkey = F5Hotkey(identifier: 24)
+        let old = hotkey.shouldToggle(event: .pressed, signature: F5Hotkey.signature, identifier: 23)
+        let current = hotkey.shouldToggle(event: .pressed, signature: F5Hotkey.signature, identifier: 24)
+        #expect(!old)
+        #expect(current)
+    }
+
     @Test func onePlainF5PressToggles() {
         #expect(F5Hotkey.shouldToggle(keyCode: 96, isRepeat: false, hasOtherModifiers: false))
     }

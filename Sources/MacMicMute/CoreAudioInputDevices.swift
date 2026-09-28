@@ -20,6 +20,16 @@ enum AudioControlError: LocalizedError {
 
 @MainActor
 final class CoreAudioInputDevices: InputDeviceControlling {
+    struct RunningInputs {
+        let deviceIDs: Set<AudioDeviceID>
+        let isComplete: Bool
+
+        func state(for id: AudioDeviceID) -> Bool? {
+            if deviceIDs.contains(id) { return true }
+            return isComplete ? false : nil
+        }
+    }
+
     private enum Value {
         case mute(UInt32)
         case volume(Float32)
@@ -36,19 +46,8 @@ final class CoreAudioInputDevices: InputDeviceControlling {
     func connectedDevices() throws -> [InputDevice] {
         let system = AudioObjectID(kAudioObjectSystemObject)
         let defaultInputID = unsignedProperty(system, selector: kAudioHardwarePropertyDefaultInputDevice)
-        var listAddress = AudioObjectPropertyAddress(
-            mSelector: kAudioHardwarePropertyDevices,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain
-        )
-        var byteCount: UInt32 = 0
-        try check(AudioObjectGetPropertyDataSize(
-            AudioObjectID(kAudioObjectSystemObject), &listAddress, 0, nil, &byteCount
-        ))
-        var ids = [AudioDeviceID](repeating: 0, count: Int(byteCount) / MemoryLayout<AudioDeviceID>.size)
-        try check(AudioObjectGetPropertyData(
-            AudioObjectID(kAudioObjectSystemObject), &listAddress, 0, nil, &byteCount, &ids
-        ))
+        let ids = try audioObjectIDs(system, selector: kAudioHardwarePropertyDevices)
+        let runningInputs = try? runningInputDeviceIDs()
 
         var found: [InputDevice] = []
         var currentIDs: [String: AudioDeviceID] = [:]
@@ -57,13 +56,69 @@ final class CoreAudioInputDevices: InputDeviceControlling {
             guard try inputChannelCount(id) > 0 else { continue }
             let uid = try stringProperty(id, selector: kAudioDevicePropertyDeviceUID)
             let name = (try? stringProperty(id, selector: kAudioObjectPropertyName)) ?? uid
-            let running = unsignedProperty(id, selector: kAudioDevicePropertyDeviceIsRunningSomewhere)
-            let requiresConfirmation = defaultInputID == nil || id == defaultInputID || running == nil || running != 0
-            found.append(InputDevice(id: uid, name: name, requiresMuteConfirmation: requiresConfirmation))
+            let runningInput = runningInputs?.state(for: id)
+            let deviceRunning = unsignedProperty(id, selector: kAudioDevicePropertyDeviceIsRunningSomewhere)
+            let requiresConfirmation = defaultInputID == nil || id == defaultInputID
+                || runningInput == true
+                || (runningInput == nil && (deviceRunning == nil || deviceRunning != 0))
+            found.append(InputDevice(
+                id: uid,
+                name: name,
+                isDefault: id == defaultInputID,
+                isRunning: runningInput,
+                requiresMuteConfirmation: requiresConfirmation
+            ))
             currentIDs[uid] = id
         }
         deviceIDs = currentIDs
-        return found.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        return found.sorted {
+            let order = $0.name.localizedStandardCompare($1.name)
+            return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
+        }
+    }
+
+    private func runningInputDeviceIDs() throws -> RunningInputs {
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        let processes = try audioObjectIDs(system, selector: kAudioHardwarePropertyProcessObjectList)
+        var running = Set<AudioDeviceID>()
+        var isComplete = true
+        for process in processes {
+            guard let active = unsignedProperty(process, selector: kAudioProcessPropertyIsRunningInput) else {
+                isComplete = false
+                continue
+            }
+            if active != 0 {
+                guard let devices = try? audioObjectIDs(
+                    process,
+                    selector: kAudioProcessPropertyDevices,
+                    scope: kAudioObjectPropertyScopeInput
+                ) else {
+                    isComplete = false
+                    continue
+                }
+                running.formUnion(devices)
+            }
+        }
+        return RunningInputs(deviceIDs: running, isComplete: isComplete)
+    }
+
+    private func audioObjectIDs(
+        _ object: AudioObjectID,
+        selector: AudioObjectPropertySelector,
+        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
+    ) throws -> [AudioObjectID] {
+        var address = AudioObjectPropertyAddress(
+            mSelector: selector,
+            mScope: scope,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var byteCount: UInt32 = 0
+        try check(AudioObjectGetPropertyDataSize(object, &address, 0, nil, &byteCount))
+        var ids = [AudioObjectID](repeating: 0, count: Int(byteCount) / MemoryLayout<AudioObjectID>.size)
+        if !ids.isEmpty {
+            try check(AudioObjectGetPropertyData(object, &address, 0, nil, &byteCount, &ids))
+        }
+        return ids
     }
 
     func mute(_ device: InputDevice) throws {

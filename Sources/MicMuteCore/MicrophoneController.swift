@@ -3,12 +3,23 @@ import Foundation
 public struct InputDevice: Hashable, Sendable {
     public let id: String
     public let name: String
+    public let isDefault: Bool
+    /// nil means Core Audio could not report whether the input is currently running.
+    public let isRunning: Bool?
     /// True for the default, active, or unclassified input whose mute result must be confirmed.
     public let requiresMuteConfirmation: Bool
 
-    public init(id: String, name: String, requiresMuteConfirmation: Bool = true) {
+    public init(
+        id: String,
+        name: String,
+        isDefault: Bool = false,
+        isRunning: Bool? = nil,
+        requiresMuteConfirmation: Bool = true
+    ) {
         self.id = id
         self.name = name
+        self.isDefault = isDefault
+        self.isRunning = isRunning
         self.requiresMuteConfirmation = requiresMuteConfirmation
     }
 }
@@ -30,12 +41,20 @@ public struct MicrophoneSnapshot: Equatable, Sendable {
     public let intentToMute: Bool
     public let state: State
     public let deviceNames: [String]
+    public let devices: [InputDevice]
     public let failures: [String]
 
-    public init(intentToMute: Bool, state: State, deviceNames: [String], failures: [String]) {
+    public init(
+        intentToMute: Bool,
+        state: State,
+        deviceNames: [String],
+        failures: [String],
+        devices: [InputDevice] = []
+    ) {
         self.intentToMute = intentToMute
         self.state = state
         self.deviceNames = deviceNames
+        self.devices = devices
         self.failures = failures
     }
 }
@@ -110,7 +129,8 @@ public final class MicrophoneController {
             intentToMute: intentToMute,
             state: state,
             deviceNames: connected.map(\.name),
-            failures: failures
+            failures: failures,
+            devices: connected
         ))
     }
 
