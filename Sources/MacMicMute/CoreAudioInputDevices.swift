@@ -30,14 +30,9 @@ final class CoreAudioInputDevices: InputDeviceControlling {
         }
     }
 
-    private enum Value {
-        case mute(UInt32)
-        case volume(Float32)
-    }
-
     private struct SavedControl {
         let address: AudioObjectPropertyAddress
-        let previous: Value
+        let previous: InputControlValue
     }
 
     private var deviceIDs: [String: AudioDeviceID] = [:]
@@ -150,7 +145,7 @@ final class CoreAudioInputDevices: InputDeviceControlling {
         guard let id = deviceIDs[device.id] else { throw AudioControlError.disconnected }
         guard let controls = saved[device.id] else { return }
         for control in controls.reversed() {
-            try writeValue(control.previous, address: control.address, on: id)
+            try writeValue(control.previous.restored, address: control.address, on: id)
         }
         saved.removeValue(forKey: device.id)
     }
@@ -219,7 +214,7 @@ final class CoreAudioInputDevices: InputDeviceControlling {
         return value
     }
 
-    private func readValue(_ address: AudioObjectPropertyAddress, on id: AudioDeviceID) throws -> Value {
+    private func readValue(_ address: AudioObjectPropertyAddress, on id: AudioDeviceID) throws -> InputControlValue {
         var address = address
         var size: UInt32 = UInt32(MemoryLayout<UInt32>.size)
         if address.mSelector == kAudioDevicePropertyMute {
@@ -232,20 +227,12 @@ final class CoreAudioInputDevices: InputDeviceControlling {
         return .volume(value)
     }
 
-    private func writeMutedValue(_ address: AudioObjectPropertyAddress, on id: AudioDeviceID, from previous: Value) throws {
-        switch previous {
-        case .mute: try writeValue(.mute(1), address: address, on: id)
-        case .volume: try writeValue(.volume(0), address: address, on: id)
-        }
-        let observed = try readValue(address, on: id)
-        switch observed {
-        case .mute(let value) where value == 1: return
-        case .volume(let value) where value <= 0.0001: return
-        default: throw AudioControlError.unsupported
-        }
+    private func writeMutedValue(_ address: AudioObjectPropertyAddress, on id: AudioDeviceID, from previous: InputControlValue) throws {
+        try writeValue(previous.muted, address: address, on: id)
+        guard try readValue(address, on: id).isMuted else { throw AudioControlError.unsupported }
     }
 
-    private func writeValue(_ value: Value, address: AudioObjectPropertyAddress, on id: AudioDeviceID) throws {
+    private func writeValue(_ value: InputControlValue, address: AudioObjectPropertyAddress, on id: AudioDeviceID) throws {
         var address = address
         switch value {
         case .mute(var value):
