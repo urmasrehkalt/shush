@@ -6,11 +6,14 @@ public struct OnScreenBadgePresentation: Equatable, Sendable {
     public let isWarning: Bool
 
     public init(snapshot: MicrophoneSnapshot) {
-        isVisible = snapshot.intentToMute
+        let isMutedOutsideShush = !snapshot.mutedOutsideShush.isEmpty
+        isVisible = snapshot.intentToMute || isMutedOutsideShush
         isWarning = snapshot.state != .muted
         symbolName = "mic.fill"
-        usesProhibitionMark = snapshot.intentToMute
-        if isWarning {
+        usesProhibitionMark = isVisible
+        if isMutedOutsideShush {
+            title = "MIC MUTED OUTSIDE SHUSH"
+        } else if isWarning {
             title = "MUTE UNAVAILABLE"
         } else {
             title = "MIC MUTED"

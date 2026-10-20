@@ -69,9 +69,4 @@ struct KeyboardShortcutTests {
         #expect(selection.isActive)
         #expect(store.load() == .f5)
     }
-
-    private func isolatedDefaults() -> (UserDefaults, String) {
-        let suite = "ee.urmasrehkalt.ShushTests.\(UUID().uuidString)"
-        return (UserDefaults(suiteName: suite)!, suite)
-    }
 }

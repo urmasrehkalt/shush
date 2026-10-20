@@ -5,7 +5,7 @@ import MicMuteCore
 @MainActor
 private final class MenuBarApp: NSObject, NSApplicationDelegate {
     private let audio = CoreAudioInputDevices()
-    private lazy var controller = MicrophoneController(devices: audio)
+    private lazy var controller = MicrophoneController(devices: audio, exclusionStore: InputExclusionStore())
     private let onScreenBadge = OnScreenBadge()
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
@@ -14,6 +14,8 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
     private var deviceItems: [NSMenuItem] = []
     private var displayedDeviceEntries: [InputMenuPresentation.Entry] = []
     private let problemItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private var unmuteItems: [NSMenuItem] = []
+    private let controlledInputsItem = NSMenuItem(title: "Inputs Shush mutes", action: nil, keyEquivalent: "")
     private let hotkeyItem = NSMenuItem(title: "Shortcut: checking", action: nil, keyEquivalent: "")
     private var displayedShortcut: KeyboardShortcut?
     private var displayedShortcutActive: Bool?
@@ -39,6 +41,7 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
         deviceHeaderItem.isEnabled = false
         menu.addItem(deviceHeaderItem)
         menu.addItem(problemItem)
+        menu.addItem(controlledInputsItem)
         menu.addItem(.separator())
         menu.addItem(hotkeyItem)
 
@@ -86,6 +89,23 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
         controller.toggle()
     }
 
+    @objc private func toggleControlled(_ sender: NSMenuItem) {
+        guard let entry = sender.representedObject as? InputMenuPresentation.Entry else { return }
+        controller.setControlled(!entry.isControlled, deviceID: entry.id)
+    }
+
+    @objc private func clearOutsideMute(_ sender: NSMenuItem) {
+        guard let entry = sender.representedObject as? InputMenuPresentation.Entry else { return }
+        do {
+            try controller.clearOutsideMute(deviceID: entry.id)
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = "Could not unmute \(entry.name)"
+            alert.informativeText = error.localizedDescription
+            alert.runModal()
+        }
+    }
+
     @objc private func openKeyboardSettings() {
         guard let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension") else { return }
         NSWorkspace.shared.open(url)
@@ -102,12 +122,12 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
         statusItem.button?.title = presentation.isWarning ? "!" : ""
         statusItem.button?.toolTip = presentation.tooltip
         toggleItem.title = presentation.actionTitle
-        let entries = InputMenuPresentation(devices: snapshot.devices).entries
+        let entries = InputMenuPresentation(snapshot: snapshot).entries
         let visibleEntries = entries.isEmpty
-            ? [InputMenuPresentation.Entry(id: "", title: "No microphone inputs available", isInUse: false)]
+            ? [InputMenuPresentation.Entry(id: "", name: "", title: "No microphone inputs available", isInUse: false)]
             : entries
         if visibleEntries != displayedDeviceEntries {
-            for item in deviceItems { menu.removeItem(item) }
+            for item in deviceItems + unmuteItems { menu.removeItem(item) }
             deviceItems = visibleEntries.enumerated().map { index, entry in
                 let item = NSMenuItem(title: entry.title, action: nil, keyEquivalent: "")
                 item.isEnabled = entry.isInUse
@@ -116,6 +136,24 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
                 menu.insertItem(item, at: menu.index(of: deviceHeaderItem) + 1 + index)
                 return item
             }
+            unmuteItems = entries.filter(\.isMutedOutsideShush).enumerated().map { index, entry in
+                let item = NSMenuItem(title: entry.unmuteTitle, action: #selector(clearOutsideMute(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = entry
+                item.image = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: "Warning")
+                menu.insertItem(item, at: menu.index(of: problemItem) + 1 + index)
+                return item
+            }
+            let choices = NSMenu()
+            for entry in entries {
+                let item = NSMenuItem(title: entry.name, action: #selector(toggleControlled(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = entry
+                item.state = entry.isControlled ? .on : .off
+                choices.addItem(item)
+            }
+            controlledInputsItem.submenu = choices
+            controlledInputsItem.isHidden = entries.isEmpty
             displayedDeviceEntries = visibleEntries
         }
         problemItem.isHidden = snapshot.failures.isEmpty
@@ -267,7 +305,8 @@ struct MacMicMuteApp {
             do {
                 let audio = CoreAudioInputDevices()
                 for device in try audio.connectedDevices() {
-                    print("\(device.name)\t\(device.id)\t\(audio.controlDescription(for: device))")
+                    let muteState = device.isInputMuted.map { $0 ? "muted" : "unmuted" } ?? "unknown"
+                    print("\(device.name)\t\(device.id)\t\(audio.controlDescription(for: device))\t\(muteState)")
                 }
             } catch {
                 fputs("Could not list microphones: \(error.localizedDescription)\n", stderr)

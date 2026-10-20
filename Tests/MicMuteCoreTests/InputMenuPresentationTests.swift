@@ -38,4 +38,21 @@ struct InputMenuPresentationTests {
         #expect(presentation.entries[0].title.contains("Default"))
         #expect(presentation.entries[1].title.contains("In use"))
     }
+
+    @Test func marksExcludedInputsAndOffersUnmuteForInputsMutedOutsideShush() {
+        let dji = InputDevice(id: "dji", name: "DJI Mic Mini", isRunning: false, isInputMuted: true)
+        let presentation = InputMenuPresentation(snapshot: .init(
+            intentToMute: false,
+            state: .unmuted,
+            deviceNames: ["Built-in", "DJI Mic Mini"],
+            failures: [],
+            devices: [.init(id: "built-in", name: "Built-in", isDefault: true, isRunning: false), dji],
+            excludedDeviceIDs: ["dji"],
+            mutedOutsideShush: [dji]
+        ))
+
+        #expect(presentation.rows == ["Built-in (Default)", "DJI Mic Mini (Excluded, Muted outside Shush)"])
+        #expect(presentation.entries.map(\.isControlled) == [true, false])
+        #expect(presentation.entries.filter(\.isMutedOutsideShush).map(\.unmuteTitle) == ["Unmute DJI Mic Mini"])
+    }
 }

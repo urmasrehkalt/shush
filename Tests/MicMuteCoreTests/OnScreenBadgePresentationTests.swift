@@ -34,4 +34,19 @@ struct OnScreenBadgePresentationTests {
         #expect(!unmuted.isVisible)
         #expect(!restoreFailed.isVisible)
     }
+
+    @Test func badgeWarnsAboutInputMutedOutsideShush() {
+        let badge = OnScreenBadgePresentation(snapshot: .init(
+            intentToMute: false,
+            state: .unmuted,
+            deviceNames: ["DJI Mic Mini"],
+            failures: [],
+            mutedOutsideShush: [.init(id: "dji", name: "DJI Mic Mini", isInputMuted: true)]
+        ))
+
+        #expect(badge.isVisible)
+        #expect(badge.isWarning)
+        #expect(badge.usesProhibitionMark)
+        #expect(badge.title == "MIC MUTED OUTSIDE SHUSH")
+    }
 }

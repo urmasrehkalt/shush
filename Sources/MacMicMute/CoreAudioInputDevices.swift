@@ -61,7 +61,8 @@ final class CoreAudioInputDevices: InputDeviceControlling {
                 name: name,
                 isDefault: id == defaultInputID,
                 isRunning: runningInput,
-                requiresMuteConfirmation: requiresConfirmation
+                requiresMuteConfirmation: requiresConfirmation,
+                isInputMuted: try? isInputMuted(id)
             ))
             currentIDs[uid] = id
         }
@@ -119,7 +120,7 @@ final class CoreAudioInputDevices: InputDeviceControlling {
     func mute(_ device: InputDevice) throws {
         guard let id = deviceIDs[device.id] else { throw AudioControlError.disconnected }
         if let controls = saved[device.id] {
-            for control in controls { try writeMutedValue(control.address, on: id, from: control.previous) }
+            for control in controls { try writeVerified(control.previous.muted, address: control.address, on: id) }
             return
         }
 
@@ -130,7 +131,7 @@ final class CoreAudioInputDevices: InputDeviceControlling {
                 let oldValue = try readValue(address, on: id)
                 let control = SavedControl(address: address, previous: oldValue)
                 previous.append(control)
-                try writeMutedValue(address, on: id, from: oldValue)
+                try writeVerified(oldValue.muted, address: address, on: id)
             }
             saved[device.id] = previous
         } catch {
@@ -148,6 +149,19 @@ final class CoreAudioInputDevices: InputDeviceControlling {
             try writeValue(control.previous.restored, address: control.address, on: id)
         }
         saved.removeValue(forKey: device.id)
+    }
+
+    func clearMute(_ device: InputDevice) throws {
+        guard let id = deviceIDs[device.id] else { throw AudioControlError.disconnected }
+        for address in try controllableAddresses(on: id) {
+            let value = try readValue(address, on: id)
+            if value.isMuted { try writeVerified(value.restored, address: address, on: id) }
+        }
+    }
+
+    /// Reads the same controls `mute` would write, so a device Shush cannot control reports nil.
+    private func isInputMuted(_ id: AudioDeviceID) throws -> Bool {
+        try controllableAddresses(on: id).contains { try readValue($0, on: id).isMuted }
     }
 
     func controlDescription(for device: InputDevice) -> String {
@@ -227,9 +241,9 @@ final class CoreAudioInputDevices: InputDeviceControlling {
         return .volume(value)
     }
 
-    private func writeMutedValue(_ address: AudioObjectPropertyAddress, on id: AudioDeviceID, from previous: InputControlValue) throws {
-        try writeValue(previous.muted, address: address, on: id)
-        guard try readValue(address, on: id).isMuted else { throw AudioControlError.unsupported }
+    private func writeVerified(_ value: InputControlValue, address: AudioObjectPropertyAddress, on id: AudioDeviceID) throws {
+        try writeValue(value, address: address, on: id)
+        guard try readValue(address, on: id).isMuted == value.isMuted else { throw AudioControlError.unsupported }
     }
 
     private func writeValue(_ value: InputControlValue, address: AudioObjectPropertyAddress, on id: AudioDeviceID) throws {

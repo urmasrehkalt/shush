@@ -36,11 +36,15 @@ Press your selected shortcut or choose **Mute microphone** from the menu bar. Re
 
 The menu lists each available microphone on its own row. **Default** marks the input selected in macOS Sound settings. A checkmark and **In use** mark an input Core Audio reports as currently running; its text is darker than idle inputs. An app may use a different input from the default, and a microphone can carry both labels. **Activity unknown** means macOS did not report its running state. Shush! does not identify which app is using an input.
 
+By default Shush! mutes every input it can control. To leave an input alone, for example a recording microphone you never use for calls, uncheck it in **Inputs Shush mutes**. Its row then shows **Excluded**, and Shush! never mutes it; if Shush! had already muted it, unchecking restores it. Your choice is saved by device and survives a restart. Newly connected inputs are checked.
+
+macOS remembers each input's mute setting, even across restarts and reconnects, so an input can stay muted without Shush! knowing (for example after quitting Shush! while an input was disconnected, or after another app muted it). While Shush! mute is off, an input whose mute is on or whose volume is zero is marked **Muted outside Shush**, the menu bar icon shows `!`, and an on-screen badge reads **MIC MUTED OUTSIDE SHUSH**. Choose **Unmute <input name>** in the menu to clear it. Shush! never clears it on its own.
+
 | Indicator | Meaning |
 | --- | --- |
 | Microphone | Shush! mute is off. |
 | Microphone with a circle and slash | Mute was requested and the current/default input devices were controlled successfully. |
-| Microphone with an `!` beside it | A current/default input could not be muted, a setting could not be restored, or no current input was detected. Open the menu for details; a slashed microphone still means mute was requested, not that it succeeded. |
+| Microphone with an `!` beside it | A current/default input could not be muted, a setting could not be restored, no current input was detected, or an input is muted outside Shush!. Open the menu for details; a slashed microphone still means mute was requested, not that it succeeded. |
 
 While mute is requested, each display shows a small translucent badge with the slashed microphone icon: **MIC MUTED** when current/default inputs are controlled, or **MUTE UNAVAILABLE** when mute cannot be confirmed. Drag a badge to move it; Shush! saves its position for that display. The badge disappears when mute is turned off.
 
@@ -50,7 +54,7 @@ Shush! uses a device's input mute control when available. Otherwise, it sets a s
 
 macOS can list an idle iPhone Continuity microphone or virtual audio driver even when no accessory is plugged in. If such an idle, non-default input exposes no writable mute or volume control, it does not trigger a warning. Shush! reports a warning if that input becomes the default or starts running. It checks again about once per second, so audio might pass before the warning appears. Another app or a hardware control can also change an input setting between checks. **Do not rely on Shush! as a security boundary or a guarantee that no audio can be transmitted.**
 
-To inspect local input devices and their available controls without changing them:
+To inspect local input devices, their available controls, and whether each is muted, without changing them:
 
 ```sh
 "dist/Shush!.app/Contents/MacOS/MacMicMute" --list-inputs
@@ -60,7 +64,7 @@ To inspect local input devices and their available controls without changing the
 
 Choose **Quit Shush!** from the menu bar first so the app can restore the previous microphone settings. If restoration fails, it will warn you before quitting. Remove Shush! from **Open at Login** if you added it, and move `Shush!.app` from Applications to the Trash. If you granted Accessibility access to an older version, you can remove that entry in **System Settings → Privacy & Security → Accessibility**; the current version does not use it.
 
-To remove saved badge positions and other app preferences as well, run:
+To remove saved badge positions, excluded inputs, and other app preferences as well, run:
 
 ```sh
 defaults delete ee.urmasrehkalt.MacMicMute

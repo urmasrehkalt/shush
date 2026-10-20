@@ -31,4 +31,19 @@ struct MenuBarPresentationTests {
         #expect(!restoreFailed.usesProhibitionMark)
         #expect(restoreFailed.isWarning)
     }
+
+    @Test func inputMutedOutsideShushWarnsWhileMicrophoneIsOn() {
+        let presentation = MenuBarPresentation(snapshot: .init(
+            intentToMute: false,
+            state: .unmuted,
+            deviceNames: ["DJI Mic Mini"],
+            failures: [],
+            mutedOutsideShush: [.init(id: "dji", name: "DJI Mic Mini", isInputMuted: true)]
+        ))
+
+        #expect(presentation.isWarning)
+        #expect(!presentation.usesProhibitionMark)
+        #expect(presentation.tooltip == "Muted outside Shush: DJI Mic Mini")
+        #expect(presentation.actionTitle == "Mute microphone")
+    }
 }

@@ -9,10 +9,12 @@ public struct MenuBarPresentation: Equatable, Sendable {
         actionTitle = snapshot.intentToMute ? "Unmute microphone" : "Mute microphone"
         symbolName = "mic.fill"
         usesProhibitionMark = snapshot.intentToMute
-        isWarning = snapshot.state == .unavailable
+        isWarning = snapshot.state == .unavailable || !snapshot.mutedOutsideShush.isEmpty
         switch snapshot.state {
         case .muted:
             tooltip = "Microphone muted"
+        case .unmuted where !snapshot.mutedOutsideShush.isEmpty:
+            tooltip = "Muted outside Shush: \(snapshot.mutedOutsideShush.map(\.name).joined(separator: ", "))"
         case .unmuted:
             tooltip = "Microphone on"
         case .unavailable:

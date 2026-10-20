@@ -32,9 +32,8 @@ struct BadgePlacementTests {
         #expect(placement.vertical == 0)
     }
 
-    @Test func placementIsRestoredForTheSameDisplay() throws {
-        let suite = "Shush.BadgePlacementTests.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
+    @Test func placementIsRestoredForTheSameDisplay() {
+        let (defaults, suite) = isolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
         let placement = BadgePlacement(horizontal: 0.25, vertical: 0.75)
 
