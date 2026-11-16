@@ -1,9 +1,24 @@
 import AppKit
 import Carbon
 import MicMuteCore
+import ServiceManagement
 
 @MainActor
-private final class MenuBarApp: NSObject, NSApplicationDelegate {
+private struct MainAppLoginItem: LoginItemControlling {
+    var status: LoginItemStatus {
+        switch SMAppService.mainApp.status {
+        case .enabled: .enabled
+        case .requiresApproval: .requiresApproval
+        default: .notRegistered
+        }
+    }
+
+    func register() throws { try SMAppService.mainApp.register() }
+    func unregister() throws { try SMAppService.mainApp.unregister() }
+}
+
+@MainActor
+private final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let audio = CoreAudioInputDevices()
     private lazy var controller = MicrophoneController(devices: audio, exclusionStore: InputExclusionStore())
     private let onScreenBadge = OnScreenBadge()
@@ -28,11 +43,14 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
     private var nextHotkeyIdentifier = F5Hotkey.identifier
     private var isRecordingShortcut = false
     private var pollTimer: Timer?
+    private let launchAtLogin = LaunchAtLogin(service: MainAppLoginItem())
+    private let launchAtLoginItem = NSMenuItem(title: "Open at Login", action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         statusItem.button?.imagePosition = .imageLeading
         menu.autoenablesItems = false
+        menu.delegate = self
         statusItem.menu = menu
 
         toggleItem.target = self
@@ -49,6 +67,9 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
         settingsItem.target = self
         menu.addItem(settingsItem)
         menu.addItem(.separator())
+
+        launchAtLoginItem.target = self
+        menu.addItem(launchAtLoginItem)
 
         let quitItem = NSMenuItem(title: "Quit Shush!", action: #selector(quit), keyEquivalent: "")
         quitItem.target = self
@@ -109,6 +130,23 @@ private final class MenuBarApp: NSObject, NSApplicationDelegate {
     @objc private func openKeyboardSettings() {
         guard let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension") else { return }
         NSWorkspace.shared.open(url)
+    }
+
+    @objc private func toggleLaunchAtLogin() {
+        do {
+            if try launchAtLogin.toggle() { SMAppService.openSystemSettingsLoginItems() }
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = error.title
+            alert.informativeText = error.underlying.localizedDescription
+            alert.runModal()
+        }
+    }
+
+    func menuWillOpen(_ menu: NSMenu) {
+        let presentation = launchAtLogin.presentation()
+        launchAtLoginItem.title = presentation.title
+        launchAtLoginItem.state = presentation.isChecked ? .on : .off
     }
 
     @objc private func quit() {
